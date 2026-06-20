@@ -1,0 +1,114 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id        String   @id @default(uuid())
+  name      String
+  email     String   @unique
+  password  String
+  role      String   // "TEACHER" or "STUDENT"
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  sessions     Session[]
+  participants SessionParticipant[]
+  pollVotes    PollVote[]
+  messages     ChatMessage[]
+  reactions    FeedbackReaction[]
+}
+
+model Session {
+  id          String   @id @default(uuid())
+  title       String
+  sessionCode String   @unique
+  hostId      String
+  host        User     @relation(fields: [hostId], references: [id])
+  status      String   @default("ACTIVE") // "ACTIVE" or "ENDED"
+  startedAt   DateTime @default(now())
+  endedAt     DateTime?
+  createdAt   DateTime @default(now())
+
+  participants SessionParticipant[]
+  sharedNotes  SharedNote[]
+  polls        Poll[]
+  messages     ChatMessage[]
+  reactions    FeedbackReaction[]
+}
+
+model SessionParticipant {
+  id        String   @id @default(uuid())
+  sessionId String
+  session   Session  @relation(fields: [sessionId], references: [id])
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  joinedAt  DateTime @default(now())
+
+  @@unique([sessionId, userId])
+}
+
+model SharedNote {
+  id        String   @id @default(uuid())
+  sessionId String   @unique
+  session   Session  @relation(fields: [sessionId], references: [id])
+  content   String
+  updatedAt DateTime @updatedAt
+}
+
+model Poll {
+  id        String   @id @default(uuid())
+  sessionId String
+  session   Session  @relation(fields: [sessionId], references: [id])
+  question  String
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  options   PollOption[]
+  votes     PollVote[]
+}
+
+model PollOption {
+  id        String   @id @default(uuid())
+  pollId    String
+  poll      Poll     @relation(fields: [pollId], references: [id])
+  label     String
+
+  votes     PollVote[]
+}
+
+model PollVote {
+  id        String   @id @default(uuid())
+  pollId    String
+  poll      Poll     @relation(fields: [pollId], references: [id])
+  optionId  String
+  option    PollOption @relation(fields: [optionId], references: [id])
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  createdAt DateTime @default(now())
+
+  @@unique([pollId, userId])
+}
+
+model ChatMessage {
+  id        String   @id @default(uuid())
+  sessionId String
+  session   Session  @relation(fields: [sessionId], references: [id])
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  message   String
+  createdAt DateTime @default(now())
+}
+
+model FeedbackReaction {
+  id        String   @id @default(uuid())
+  sessionId String
+  session   Session  @relation(fields: [sessionId], references: [id])
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  reaction  String
+  createdAt DateTime @default(now())
+}
